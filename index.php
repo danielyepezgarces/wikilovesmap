@@ -278,8 +278,8 @@ if ($isWikidiaInitial) {
             <img id="brand-logo" src="<?= $isWikidiaInitial ? 'logo_wikidia.png' : 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Biodiversidad_esfera.png' ?>" alt="<?= $isWikidiaInitial ? 'Logo WikiDía 2026' : 'Biodiversidad Esfera' ?>">
           </div>
           <div class="brand-titles">
-            <h1 id="brand-title"><?= $isWikidiaInitial ? 'WikiDía <span class="year-tag" style="background:#4f46e5;">2026</span>' : 'Wiki Loves Earth <span class="year-tag">2026</span>' ?></h1>
-            <p id="brand-subtitle"><?= $isWikidiaInitial ? 'Caminata Casa Museo Quinta de Bolívar' : 'Fotografías de la biodiversidad de Colombia' ?></p>
+            <h1 id="brand-title"><?= $isWikidiaInitial ? 'WikiDía <span class="year-tag" style="background:#4f46e5;">2026</span>' : 'Wiki Loves Monuments <span class="year-tag" id="brand-year-tag">2026</span>' ?></h1>
+            <p id="brand-subtitle"><?= $isWikidiaInitial ? 'Caminata Casa Museo Quinta de Bolívar' : 'Patrimonio Cultural Mundial · Mapa Interactivo' ?></p>
           </div>
         </div>
         <!-- Mobile Close Button (inside header, preventing any header overlap) -->
@@ -288,7 +288,22 @@ if ($isWikidiaInitial) {
         </button>
       </header>
 
-      <!-- Selector de Edición: WLE Colombia vs WikiDía 2026 -->
+      <!-- Selector de Edición WLM (2026 Primaria + Ediciones Anteriores) -->
+      <?php $selectedYear = isset($_GET['edition']) ? preg_replace('/[^a-zA-Z0-9_-]/', '', $_GET['edition']) : '2026'; ?>
+      <div class="edition-year-bar" style="padding: 10px 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <label for="edition-year-select" style="font-size: 0.78rem; font-weight: 600; color: #94a3b8; white-space: nowrap;">
+          <i class="fa-solid fa-calendar-days"></i> Edición:
+        </label>
+        <select id="edition-year-select" class="select-control" style="flex: 1; padding: 6px 10px; font-size: 0.82rem;" aria-label="Seleccionar edición de Wiki Loves Monuments">
+          <option value="2026" <?= $selectedYear === '2026' ? 'selected' : '' ?>>2026 (Edición Principal)</option>
+          <option value="2025" <?= $selectedYear === '2025' ? 'selected' : '' ?>>2025</option>
+          <option value="2024" <?= $selectedYear === '2024' ? 'selected' : '' ?>>2024</option>
+          <option value="2023" <?= $selectedYear === '2023' ? 'selected' : '' ?>>2023</option>
+          <option value="all" <?= $selectedYear === 'all' ? 'selected' : '' ?>>Todas las ediciones</option>
+        </select>
+      </div>
+
+      <!-- Selector de Edición: WLE/WLM vs WikiDía 2026 -->
       <div class="edition-tabs">
         <button id="tab-wle" type="button" class="tab-btn <?= $isWikidiaInitial ? '' : 'active' ?>" style="<?= $isWikidiaInitial ? 'background:transparent; color:#94a3b8;' : '' ?>" onclick="switchEdition('wle')" title="Catálogo Nacional Wiki Loves Earth Colombia">
           <i class="fa-solid fa-leaf"></i> <span>WLE Colombia</span>
@@ -335,11 +350,11 @@ if ($isWikidiaInitial) {
         <!-- Search -->
         <div class="form-group">
           <label for="search-input" class="section-label">
-            <span>Buscar Foto / Especie / Autor</span>
+            <span>Buscar Monumento / País / Autor</span>
           </label>
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="search-input" class="input-control" placeholder="Ej: Tucán, Cundinamarca, AmiGueko..." autocomplete="off">
+            <input type="text" id="search-input" class="input-control" placeholder="Ej: Catedral, Colombia, BIC..." autocomplete="off">
             <button id="clear-search-btn" class="clear-search-btn" title="Limpiar búsqueda"><i class="fa-solid fa-xmark"></i></button>
           </div>
         </div>

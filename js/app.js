@@ -4,10 +4,14 @@
  * Optimizado para alto rendimiento y visualización de fotos con y sin GPS
  */
 
+const WORLD_CENTER = [20, 0];
+const WORLD_ZOOM = 2;
+
 // Global State
 const state = {
   map: null,
   currentEdition: 'wle',
+  selectedYear: new URLSearchParams(window.location.search).get('edition') || '2026',
   allPoints: [],        // Fotografías con coordenadas para el mapa
   filteredPoints: [],   // Puntos filtrados activos en Leaflet
   allPhotos: [],        // Colección completa de las fotos (con y sin GPS)
@@ -104,11 +108,12 @@ function initMap(initialMode = 'wle') {
   const isWikidia = initialMode === 'wikidia' || state.currentEdition === 'wikidia';
 
   state.map = L.map('map', {
-    center: isWikidia ? QUINTA_BOLIVAR_CENTER : COLOMBIA_CENTER,
-    zoom: isWikidia ? 18 : 6,
+    center: isWikidia ? QUINTA_BOLIVAR_CENTER : WORLD_CENTER,
+    zoom: isWikidia ? 18 : WORLD_ZOOM,
     zoomControl: false,
-    minZoom: 4,
-    maxZoom: 20
+    minZoom: 2,
+    maxZoom: 20,
+    worldCopyJump: true
   });
 
   // Zoom control on top-left
@@ -133,7 +138,7 @@ function initMap(initialMode = 'wle') {
         if (inWikidia) {
           state.map.setView(QUINTA_BOLIVAR_CENTER, 18);
         } else {
-          state.map.setView(COLOMBIA_CENTER, 6);
+          state.map.setView(WORLD_CENTER, WORLD_ZOOM);
         }
       });
       return container;
@@ -1435,3 +1440,45 @@ function escapeHTML(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 }
+
+// Selector de edición WLM (2026 como principal + ediciones anteriores)
+document.addEventListener('DOMContentLoaded', () => {
+  const editionSelect = document.getElementById('edition-year-select');
+  if (!editionSelect) return;
+
+  editionSelect.addEventListener('change', async (e) => {
+    const year = e.target.value || '2026';
+    state.selectedYear = year;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('edition', year);
+    window.history.replaceState({}, '', url.toString());
+
+    const yearTag = document.getElementById('brand-year-tag');
+    if (yearTag) {
+      yearTag.textContent = year === 'all' ? 'Todas' : year;
+    }
+
+    showLoading(true);
+    try {
+      const [pointsRes, statsRes] = await Promise.all([
+        fetch(`api.php?action=puntos&edition=${encodeURIComponent(year)}`).then(r => r.json()),
+        fetch(`api.php?action=stats&edition=${encodeURIComponent(year)}`).then(r => r.json()).catch(() => null)
+      ]);
+      if (pointsRes && Array.isArray(pointsRes.features)) {
+        state.allPoints = pointsRes.features;
+        state.filteredPoints = pointsRes.features;
+        if (typeof renderMarkers === 'function') {
+          renderMarkers(state.filteredPoints);
+        }
+      }
+      if (statsRes) {
+        state.stats = statsRes;
+      }
+    } catch (err) {
+      console.error('Error al cambiar de edición:', err);
+    } finally {
+      showLoading(false);
+    }
+  });
+});
