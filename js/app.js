@@ -1444,6 +1444,91 @@ function escapeHTML(str) {
 // Selector de edición WLM (2026 como principal + ediciones anteriores)
 document.addEventListener('DOMContentLoaded', () => {
   const editionSelect = document.getElementById('edition-year-select');
+  const countrySelect = document.getElementById('filter-country');
+  const monumentTypeSelect = document.getElementById('filter-monument-type');
+  const groupMonumentsToggle = document.getElementById('toggle-group-monuments');
+
+  function populateWlmFilters(features) {
+    if (!Array.isArray(features)) return;
+    if (countrySelect) {
+      const countries = new Map();
+      features.forEach(f => {
+        const c = (f.properties && (f.properties.country || f.properties.country_code)) || '';
+        if (c) countries.set(c, (countries.get(c) || 0) + 1);
+      });
+      const current = countrySelect.value;
+      countrySelect.innerHTML = '<option value="all">Todos los Países</option>';
+      Array.from(countries.entries()).sort((a, b) => b[1] - a[1]).forEach(([c, count]) => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = `${c} (${count})`;
+        countrySelect.appendChild(opt);
+      });
+      if (current && countries.has(current)) countrySelect.value = current;
+    }
+    if (monumentTypeSelect) {
+      const types = new Map();
+      features.forEach(f => {
+        const t = (f.properties && (f.properties.tipo_monumento || f.properties.monument_type)) || '';
+        if (t) types.set(t, (types.get(t) || 0) + 1);
+      });
+      const current = monumentTypeSelect.value;
+      monumentTypeSelect.innerHTML = '<option value="all">Todos los Tipos</option>';
+      Array.from(types.entries()).sort((a, b) => b[1] - a[1]).forEach(([t, count]) => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = `${t} (${count})`;
+        monumentTypeSelect.appendChild(opt);
+      });
+      if (current && types.has(current)) monumentTypeSelect.value = current;
+    }
+  }
+
+  function groupPointsByMonument(features) {
+    if (!groupMonumentsToggle || !groupMonumentsToggle.checked) return features;
+    const grouped = new Map();
+    features.forEach(f => {
+      const props = f.properties || {};
+      const coords = f.geometry && f.geometry.coordinates ? f.geometry.coordinates : [0, 0];
+      const key = props.id_monumento || props.monument_id || `${Number(coords[1]).toFixed(5)},${Number(coords[0]).toFixed(5)}`;
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          ...f,
+          properties: {
+            ...props,
+            monument_photo_count: 1,
+            monument_photos: [f]
+          }
+        });
+      } else {
+        const entry = grouped.get(key);
+        entry.properties.monument_photo_count += 1;
+        entry.properties.monument_photos.push(f);
+      }
+    });
+    return Array.from(grouped.values());
+  }
+
+  function applyWlmFilters() {
+    if (!Array.isArray(state.allPoints)) return;
+    const country = countrySelect ? countrySelect.value : 'all';
+    const mType = monumentTypeSelect ? monumentTypeSelect.value : 'all';
+    const filtered = state.allPoints.filter(f => {
+      const p = f.properties || {};
+      if (country !== 'all' && (p.country || p.country_code || '') !== country) return false;
+      if (mType !== 'all' && (p.tipo_monumento || p.monument_type || '') !== mType) return false;
+      return true;
+    });
+    state.filteredPoints = groupPointsByMonument(filtered);
+    if (typeof renderMarkers === 'function') {
+      renderMarkers(state.filteredPoints);
+    }
+  }
+
+  if (countrySelect) countrySelect.addEventListener('change', applyWlmFilters);
+  if (monumentTypeSelect) monumentTypeSelect.addEventListener('change', applyWlmFilters);
+  if (groupMonumentsToggle) groupMonumentsToggle.addEventListener('change', applyWlmFilters);
+
   if (!editionSelect) return;
 
   editionSelect.addEventListener('change', async (e) => {
@@ -1467,10 +1552,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ]);
       if (pointsRes && Array.isArray(pointsRes.features)) {
         state.allPoints = pointsRes.features;
-        state.filteredPoints = pointsRes.features;
-        if (typeof renderMarkers === 'function') {
-          renderMarkers(state.filteredPoints);
-        }
+        populateWlmFilters(state.allPoints);
+        applyWlmFilters();
       }
       if (statsRes) {
         state.stats = statsRes;

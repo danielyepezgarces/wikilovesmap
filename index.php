@@ -382,6 +382,30 @@ if ($isWikidiaInitial) {
           </div>
         </div>
 
+        <!-- Filter by Country (Worldwide WLM) -->
+        <div class="form-group" id="group-filter-country">
+          <label for="filter-country" class="section-label">
+            <span>País / Territorio</span>
+          </label>
+          <select id="filter-country" class="select-control">
+            <option value="all">Todos los Países</option>
+          </select>
+        </div>
+
+        <!-- Filter by Monument Type & Grouping -->
+        <div class="form-group" id="group-filter-monument-type">
+          <label for="filter-monument-type" class="section-label">
+            <span>Tipo de Monumento</span>
+          </label>
+          <select id="filter-monument-type" class="select-control">
+            <option value="all">Todos los Tipos</option>
+          </select>
+          <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:0.8rem; color:#cbd5e1; cursor:pointer;">
+            <input type="checkbox" id="toggle-group-monuments" checked>
+            <span>Agrupar fotos por monumento</span>
+          </label>
+        </div>
+
         <!-- Filter by Department -->
         <div class="form-group <?= $isWikidiaInitial ? 'hidden' : '' ?>" id="group-filter-department">
           <label for="filter-department" class="section-label">
