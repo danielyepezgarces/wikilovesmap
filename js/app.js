@@ -24,6 +24,9 @@ const state = {
   activeRegion: 'all',
   activeDepartment: 'all',
   activeAuthor: 'all',
+  activeCountry: 'all',
+  activeMonumentType: 'all',
+  countryHighlightSeq: 0,
   searchQuery: '',
   showRegionsLayer: false,
   showDepartmentsLayer: false,
@@ -159,20 +162,6 @@ function initMap(initialMode = 'wle') {
     maxNativeZoom: 19
   });
 
-  const cartoVoyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>',
-    subdomains: 'abcd',
-    maxZoom: 20,
-    maxNativeZoom: 20
-  });
-
-  const cartoDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>',
-    subdomains: 'abcd',
-    maxZoom: 20,
-    maxNativeZoom: 20
-  });
-
   const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>, SRTM | &copy; <a href="https://opentopomap.org" target="_blank">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank">CC-BY-SA</a>)',
     subdomains: 'abc',
@@ -187,8 +176,6 @@ function initMap(initialMode = 'wle') {
   const baseMaps = {
     '<i class="fa-solid fa-earth-americas"></i> Wikimedia Maps (Oficial)': wikimedia,
     '<i class="fa-solid fa-map"></i> OpenStreetMap (Estándar)': osm,
-    '<i class="fa-solid fa-mountain"></i> CARTO Voyager': cartoVoyager,
-    '<i class="fa-solid fa-moon"></i> CARTO Dark (Oscuro)': cartoDark,
     '<i class="fa-solid fa-mountain-sun"></i> OpenTopoMap (Relieve)': openTopo
   };
 
@@ -281,8 +268,7 @@ async function loadData() {
     if (typeof window.refreshWlmFilters === 'function') {
       window.refreshWlmFilters(state.allPoints);
     }
-    updateMapMarkers();
-    renderGalleryPreview();
+    updateFilters(null);
     showLoading(false);
   } catch (error) {
     console.error('Error cargando datos:', error);
@@ -562,6 +548,14 @@ function updateFilters(sourceEvent = null) {
       }
     }
 
+    // Filtro por país y tipo de monumento (WLM)
+    if (state.activeCountry !== 'all' && (photo.country || photo.country_code || '') !== state.activeCountry) {
+      return false;
+    }
+    if (state.activeMonumentType !== 'all' && (photo.tipo_monumento || photo.monument_type || '') !== state.activeMonumentType) {
+      return false;
+    }
+
     // Filtro por autor
     if (state.activeAuthor !== 'all' && photo.autor !== state.activeAuthor) {
       return false;
@@ -571,7 +565,7 @@ function updateFilters(sourceEvent = null) {
   });
 
   // 2. Extraer puntos para el mapa de las fotos filtradas que sí tienen coordenadas GPS
-  state.filteredPoints = state.filteredPhotos
+  const basePoints = state.filteredPhotos
     .filter(p => p.has_gps && p.lat != null && p.lng != null)
     .map(p => ({
       type: 'Feature',
@@ -581,6 +575,9 @@ function updateFilters(sourceEvent = null) {
       },
       properties: p
     }));
+  state.filteredPoints = (typeof window.groupWlmPointsByMonument === 'function')
+    ? window.groupWlmPointsByMonument(basePoints)
+    : basePoints;
 
   // 3. Conteos dinámicos facetados para REGIONES (incluye "Sin Región" / Sin GPS)
   const regionFacetCounts = {
@@ -690,6 +687,8 @@ function updateFilters(sourceEvent = null) {
   let totalMatchingPhotos = 0;
 
   state.allPhotos.forEach(p => {
+    if (state.activeCountry !== 'all' && (p.country || p.country_code || '') !== state.activeCountry) return;
+    if (state.activeMonumentType !== 'all' && (p.tipo_monumento || p.monument_type || '') !== state.activeMonumentType) return;
     if (state.activeRegion !== 'all') {
       if (state.activeRegion === 'Sin Región') {
         if (p.has_gps && p.region !== 'Sin Región') return;
@@ -1557,8 +1556,11 @@ document.addEventListener('DOMContentLoaded', () => {
     return Array.from(grouped.values());
   }
 
+  window.groupWlmPointsByMonument = groupPointsByMonument;
+
   async function highlightSelectedCountry(country) {
     if (!state.map) return;
+    const seq = ++state.countryHighlightSeq;
     if (state.countryLayer) {
       state.map.removeLayer(state.countryLayer);
       state.countryLayer = null;
@@ -1572,6 +1574,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const res = await fetch('data/world_countries.geojson', { cache: 'force-cache' });
         if (!res.ok) return;
         state.worldCountriesGeoJSON = await res.json();
+      }
+      if (seq !== state.countryHighlightSeq) return;
+      if (state.countryLayer) {
+        state.map.removeLayer(state.countryLayer);
+        state.countryLayer = null;
       }
       const target = country.toLowerCase();
       const match = (state.worldCountriesGeoJSON.features || []).find(f => {
@@ -1606,18 +1613,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!Array.isArray(state.allPoints)) return;
     const country = countrySelect ? countrySelect.value : 'all';
     const mType = monumentTypeSelect ? monumentTypeSelect.value : 'all';
+    state.activeCountry = country;
+    state.activeMonumentType = mType;
     highlightSelectedCountry(country);
-    const filtered = state.allPoints.filter(f => {
-      const p = f.properties || {};
-      if (country !== 'all' && (p.country || p.country_code || '') !== country) return false;
-      if (mType !== 'all' && (p.tipo_monumento || p.monument_type || '') !== mType) return false;
-      return true;
-    });
-    state.filteredPoints = groupPointsByMonument(filtered);
-    state.filteredPhotos = filtered.map(f => f.properties);
-    state.galleryPage = 1;
-    updateMapMarkers();
-    renderGalleryPreview();
+    updateFilters('wlm');
   }
 
   if (countrySelect) countrySelect.addEventListener('change', applyWlmFilters);

@@ -172,9 +172,9 @@ switch ($action) {
                 $params[':maxLat'] = $bboxCoords[3];
             }
 
-            $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 2000;
-            if ($limit <= 0 || $limit > 10000) {
-                $limit = 2000;
+            $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25000;
+            if ($limit <= 0 || $limit > 50000) {
+                $limit = 25000;
             }
             $where = $clauses ? ('WHERE ' . implode(' AND ', $clauses)) : '';
             $stmt = $pdo->prepare("SELECT id, edition, country, id_monumento, nombre_monumento, tipo_monumento, autor, lat, lon, url_commons, miniatura FROM wlm_photos {$where} ORDER BY id DESC LIMIT {$limit}");
