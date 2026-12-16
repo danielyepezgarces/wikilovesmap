@@ -420,8 +420,8 @@ if (false) {
           </select>
         </div>
 
-        <!-- Layer Toggles (Exclusivos) -->
-        <div class="form-group <?= $isWikidiaInitial ? 'hidden' : '' ?>" id="group-carto-layers">
+        <!-- Layer Toggles (hidden in WLM) -->
+        <div class="form-group hidden" id="group-carto-layers">
           <div class="section-label">
             <span>Capas Cartográficas</span>
           </div>
@@ -469,11 +469,11 @@ if (false) {
       <!-- Footer -->
       <footer class="sidebar-footer">
         <div class="footer-author">
-          Web diseñada por <a href="https://meta.wikimedia.org/wiki/User:Danielyepezgarces" target="_blank" rel="noopener noreferrer">Daniel Yepez Garces</a> para <a href="https://co.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Colombia</a>
+          Web diseñada por <a href="https://meta.wikimedia.org/wiki/User:Danielyepezgarces" target="_blank" rel="noopener noreferrer">Daniel Yepez Garces</a>
         </div>
         <div style="display:flex; justify-content:space-between;">
-          <span>Datos: <a href="https://commons.wikimedia.org/wiki/Commons:Wiki_Loves_Earth_2026_in_Colombia" target="_blank" rel="noopener noreferrer">WLE Colombia</a></span>
-          <span>Cartografía: IGAC / DANE</span>
+          <span>Datos: <a href="https://commons.wikimedia.org/wiki/Commons:Wiki_Loves_Monuments_2026" target="_blank" rel="noopener noreferrer">Wiki Loves Monuments</a></span>
+          <span>Cartografía: OpenStreetMap / Wikimedia</span>
         </div>
       </footer>
     </aside>
