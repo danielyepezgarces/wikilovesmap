@@ -1,18 +1,18 @@
 <?php
 /**
- * API en PHP para consultar los datos de Wiki Loves Monuments (por edición o todas)
- * Conectada a Toolforge ToolsDB (MariaDB) con respaldo a archivos JSON/GeoJSON locales.
+ * PHP API for Wiki Loves Monuments (by edition or all editions)
+ * Connected to Toolforge ToolsDB (MariaDB) with local JSON/GeoJSON fallback.
  *
  * Endpoints:
  * - api.php?action=editions
  * - api.php?action=stats [&edition=2026|all]
- * - api.php?action=puntos [&edition=2026|all] [&country=Colombia] [&bbox=minLon,minLat,maxLon,maxLat]
+ * - api.php?action=points [&edition=2026|all] [&country=Colombia] [&bbox=minLon,minLat,maxLon,maxLat] [&limit=25000]
  */
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 
-$action = isset($_GET['action']) ? $_GET['action'] : 'puntos';
+$action = isset($_GET['action']) ? $_GET['action'] : 'points';
 $edition = isset($_GET['edition']) ? preg_replace('/[^a-zA-Z0-9_-]/', '', $_GET['edition']) : '2026';
 if ($edition === '') {
     $edition = '2026';
@@ -20,7 +20,7 @@ if ($edition === '') {
 $dataDir = __DIR__ . '/data';
 
 /**
- * Conecta a Toolforge ToolsDB leyendo ~/replica.my.cnf si existe.
+ * Connect to Toolforge ToolsDB using ~/replica.my.cnf if available.
  */
 function getToolsDbConnection() {
     $dbName = getenv('WLM_DB_NAME') ?: 's58514__wlm';
@@ -55,7 +55,7 @@ function getToolsDbConnection() {
 }
 
 /**
- * Resuelve la ruta del archivo según la edición seleccionada (con fallback a la raíz de data/).
+ * Resolve data file path for the selected edition with root data/ fallback.
  */
 function resolveEditionFile($dataDir, $edition, $editionFilename, $fallbackFilename) {
     $editionPath = $dataDir . '/' . $edition . '/' . $editionFilename;
@@ -72,7 +72,7 @@ switch ($action) {
         $editions = array_map('strval', range(2026, 2010));
         echo json_encode([
             'primary' => '2026',
-            'editions' => $editions
+            'editions' => $editions,
         ], JSON_UNESCAPED_UNICODE);
         break;
 
@@ -81,66 +81,65 @@ switch ($action) {
             $where = $edition === 'all' ? '' : 'WHERE edition = :edition';
             $params = $edition === 'all' ? [] : [':edition' => (int)$edition];
 
-            $stmt = $pdo->prepare("SELECT COUNT(*) AS total_fotos, COUNT(DISTINCT NULLIF(id_monumento, '')) AS total_monumentos, COUNT(DISTINCT autor) AS total_autores FROM wlm_photos {$where}");
+            $stmt = $pdo->prepare("SELECT COUNT(*) AS total_photos, COUNT(DISTINCT NULLIF(id_monumento, '')) AS total_monuments, COUNT(DISTINCT autor) AS total_authors FROM wlm_photos {$where}");
             $stmt->execute($params);
             $summary = $stmt->fetch() ?: [];
 
             $stmtCountries = $pdo->prepare("SELECT country, COUNT(*) AS total FROM wlm_photos {$where} GROUP BY country ORDER BY total DESC");
             $stmtCountries->execute($params);
-            $conteoPaises = [];
+            $countryCounts = [];
             foreach ($stmtCountries->fetchAll() as $row) {
-                $conteoPaises[$row['country']] = (int)$row['total'];
+                $countryCounts[$row['country']] = (int)$row['total'];
             }
 
             $stmtTypes = $pdo->prepare("SELECT tipo_monumento, COUNT(*) AS total FROM wlm_photos {$where} GROUP BY tipo_monumento ORDER BY total DESC");
             $stmtTypes->execute($params);
-            $conteoTipos = [];
+            $typeCounts = [];
             foreach ($stmtTypes->fetchAll() as $row) {
-                $conteoTipos[$row['tipo_monumento']] = (int)$row['total'];
+                $typeCounts[$row['tipo_monumento']] = (int)$row['total'];
             }
 
             $stmtAuthors = $pdo->prepare("SELECT autor, COUNT(*) AS total FROM wlm_photos {$where} GROUP BY autor ORDER BY total DESC LIMIT 100");
             $stmtAuthors->execute($params);
-            $topAutores = [];
+            $topAuthors = [];
             foreach ($stmtAuthors->fetchAll() as $row) {
-                $topAutores[] = ['autor' => $row['autor'], 'total' => (int)$row['total']];
+                $topAuthors[] = ['author' => $row['autor'], 'total' => (int)$row['total']];
             }
 
-            $totalFotos = (int)($summary['total_fotos'] ?? 0);
+            $totalPhotos = (int)($summary['total_photos'] ?? 0);
             echo json_encode([
                 'edition' => $edition,
-                'total_fotos' => $totalFotos,
-                'fotos_con_gps' => $totalFotos,
-                'fotos_gps' => $totalFotos,
-                'fotos_sin_gps' => 0,
-                'total_monumentos' => (int)($summary['total_monumentos'] ?? 0),
-                'total_autores' => (int)($summary['total_autores'] ?? 0),
-                'conteo_paises' => $conteoPaises,
-                'conteo_tipos' => $conteoTipos,
-                'top_autores' => $topAutores,
+                'total_photos' => $totalPhotos,
+                'gps_photos' => $totalPhotos,
+                'no_gps_photos' => 0,
+                'total_monuments' => (int)($summary['total_monuments'] ?? 0),
+                'total_authors' => (int)($summary['total_authors'] ?? 0),
+                'country_counts' => $countryCounts,
+                'type_counts' => $typeCounts,
+                'top_authors' => $topAuthors,
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
-        $file = resolveEditionFile($dataDir, $edition, 'wlm_stats.json', 'wle_colombia_stats.json');
+        $file = resolveEditionFile($dataDir, $edition, 'wlm_stats.json', 'wlm_stats.json');
         if (file_exists($file)) {
             readfile($file);
         } else {
             echo json_encode([
                 'edition' => $edition,
-                'total_fotos' => 0,
-                'fotos_con_gps' => 0,
-                'fotos_gps' => 0,
-                'fotos_sin_gps' => 0,
-                'total_monumentos' => 0,
-                'total_autores' => 0,
-                'conteo_paises' => [],
-                'conteo_tipos' => [],
-                'top_autores' => [],
+                'total_photos' => 0,
+                'gps_photos' => 0,
+                'no_gps_photos' => 0,
+                'total_monuments' => 0,
+                'total_authors' => 0,
+                'country_counts' => [],
+                'type_counts' => [],
+                'top_authors' => [],
             ], JSON_UNESCAPED_UNICODE);
         }
         break;
 
+    case 'points':
     case 'puntos':
     default:
         $country = isset($_GET['country']) ? trim($_GET['country']) : '';
@@ -192,12 +191,12 @@ switch ($action) {
                         'id' => (int)$row['id'],
                         'edition' => (string)$row['edition'],
                         'country' => $row['country'],
-                        'id_monumento' => $row['id_monumento'],
-                        'nombre_monumento' => $row['nombre_monumento'],
-                        'tipo_monumento' => $row['tipo_monumento'],
-                        'autor' => $row['autor'],
-                        'url_commons' => $row['url_commons'],
-                        'miniatura' => $row['miniatura'],
+                        'monument_id' => $row['id_monumento'],
+                        'monument_name' => $row['nombre_monumento'],
+                        'monument_type' => $row['tipo_monumento'],
+                        'author' => $row['autor'],
+                        'commons_url' => $row['url_commons'],
+                        'thumbnail_url' => $row['miniatura'],
                     ],
                 ];
             }
@@ -209,7 +208,7 @@ switch ($action) {
             exit;
         }
 
-        $file = resolveEditionFile($dataDir, $edition, 'wlm_puntos.geojson', 'wle_colombia_puntos.geojson');
+        $file = resolveEditionFile($dataDir, $edition, 'wlm_points.geojson', 'wlm_puntos.geojson');
         if (!file_exists($file)) {
             echo json_encode(['type' => 'FeatureCollection', 'features' => []], JSON_UNESCAPED_UNICODE);
             exit;
@@ -223,7 +222,7 @@ switch ($action) {
         $geojson = json_decode(file_get_contents($file), true);
         if (!$geojson || !isset($geojson['features'])) {
             http_response_code(500);
-            echo json_encode(['error' => 'Error al decodificar GeoJSON']);
+            echo json_encode(['error' => 'Failed to decode GeoJSON']);
             exit;
         }
 
@@ -245,8 +244,7 @@ switch ($action) {
 
         echo json_encode([
             'type' => 'FeatureCollection',
-            'features' => array_values($filtered)
+            'features' => array_values($filtered),
         ], JSON_UNESCAPED_UNICODE);
         break;
 }
-?>

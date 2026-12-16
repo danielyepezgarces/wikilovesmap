@@ -55,7 +55,31 @@ const REGION_COLORS = {
   'Sin Región': '#94a3b8'  // Gris Slate para fotos sin GPS
 };
 
+function t(key) {
+  return (window.WLM_I18N && typeof window.WLM_I18N.t === 'function') ? window.WLM_I18N.t(key) : key;
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  if (window.WLM_I18N) {
+    window.WLM_I18N.applyDomTranslations();
+    const langSelect = document.getElementById('lang-selector');
+    if (langSelect) {
+      window.WLM_I18N.LANGUAGES.forEach(({ code, name }) => {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = name;
+        if (code === window.WLM_I18N.getLang()) opt.selected = true;
+        langSelect.appendChild(opt);
+      });
+      langSelect.addEventListener('change', (e) => {
+        window.WLM_I18N.setLang(e.target.value);
+        if (typeof window.refreshWlmFilters === 'function') {
+          window.refreshWlmFilters(state.allPoints);
+        }
+        updateFilters(null);
+      });
+    }
+  }
   // Detectar si se debe activar WikiDía por URL (/wikidia, ?edition=wikidia, o #wikidia)
   const urlParams = new URLSearchParams(window.location.search);
   const isWikidiaRoute = 
@@ -214,16 +238,26 @@ function normalizeWlmFeatures(features) {
     const lat = Number(coords[1]);
     const hasCoords = Number.isFinite(lat) && Number.isFinite(lon) && (lat !== 0 || lon !== 0);
     const id = p.id || (idx + 1);
-    const thumb = p.miniatura || p.thumb_url || p.img_url || '';
-    const commonsUrl = p.url_commons || p.commons_url || '#';
+    const thumb = p.thumbnail_url || p.miniatura || p.thumb_url || p.img_url || '';
+    const commonsUrl = p.commons_url || p.url_commons || '#';
+    const monumentName = p.monument_name || p.nombre_monumento || p.nombre || t('monument');
+    const monumentType = p.monument_type || p.tipo_monumento || p.desc || t('heritage');
+    const monumentId = p.monument_id || p.id_monumento || '';
+    const author = p.author || p.autor || t('anonymous');
+    const country = p.country || p.departamento || t('unknown');
     const props = {
       ...p,
       id,
-      nombre: p.nombre || p.nombre_monumento || 'Monumento',
-      desc: p.desc || p.tipo_monumento || '',
-      departamento: p.departamento || p.country || '',
-      region: p.region || p.country || 'Mundo',
-      autor: p.autor || 'Anónimo',
+      country,
+      monument_id: monumentId,
+      monument_name: monumentName,
+      monument_type: monumentType,
+      author,
+      nombre: monumentName,
+      desc: monumentType,
+      departamento: country,
+      region: p.region || country,
+      autor: author,
       fecha: p.fecha || p.edition || state.selectedYear || '2026',
       commons_url: commonsUrl,
       thumb_url: thumb,
@@ -242,19 +276,18 @@ function normalizeWlmFeatures(features) {
 
 /**
  * Load Data files asynchronously
- * (departments GeoJSON is lazy-loaded only when requested to save bandwidth)
  */
 async function loadData() {
   try {
     showLoading(true);
 
     const yearParam = encodeURIComponent(state.selectedYear || '2026');
-    const [puntosRes, statsRes] = await Promise.all([
-      fetch(`api.php?action=puntos&edition=${yearParam}`).then(r => r.ok ? r.json() : { features: [] }).catch(() => ({ features: [] })),
+    const [pointsRes, statsRes] = await Promise.all([
+      fetch(`api.php?action=points&edition=${yearParam}`).then(r => r.ok ? r.json() : { features: [] }).catch(() => ({ features: [] })),
       fetch(`api.php?action=stats&edition=${yearParam}`).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
 
-    const normalized = normalizeWlmFeatures(puntosRes.features || []);
+    const normalized = normalizeWlmFeatures(pointsRes.features || []);
     state.allPoints = normalized;
     state.filteredPoints = normalized;
     state.allPhotos = normalized.map(f => f.properties);
@@ -453,8 +486,8 @@ async function enrichMonumentInfobox(props, containerId) {
     const dateText = stripHtmlTags(meta.DateTimeOriginal && meta.DateTimeOriginal.value);
 
     const rows = [];
-    if (dateText) rows.push(`<tr><th scope="row">Fecha</th><td>${escapeHTML(dateText.slice(0, 32))}</td></tr>`);
-    if (licenseText) rows.push(`<tr><th scope="row">Licencia</th><td>${escapeHTML(licenseText)}</td></tr>`);
+    if (dateText) rows.push(`<tr><th scope="row">${escapeHTML(t('date'))}</th><td>${escapeHTML(dateText.slice(0, 32))}</td></tr>`);
+    if (licenseText) rows.push(`<tr><th scope="row">${escapeHTML(t('license'))}</th><td>${escapeHTML(licenseText)}</td></tr>`);
     if (descText) {
       const shortDesc = descText.length > 160 ? descText.slice(0, 157) + '...' : descText;
       rows.push(`<tr><td colspan="2" class="cdx-infobox-desc">${escapeHTML(shortDesc)}</td></tr>`);
@@ -464,7 +497,7 @@ async function enrichMonumentInfobox(props, containerId) {
       targetEl.insertAdjacentHTML('beforeend', rows.join(''));
     }
   } catch (_) {
-    // Silencioso si falla la consulta externa a Commons
+    // Silent if external Commons lookup fails
   }
 }
 
@@ -472,16 +505,17 @@ async function enrichMonumentInfobox(props, containerId) {
  * Build rich interactive popup HTML
  */
 function createPopupContent(props) {
-  const safeTitle = escapeHTML(props.nombre || 'Monumento');
-  const safeAuthor = escapeHTML(props.autor || 'Anónimo');
-  const safeCountry = escapeHTML(props.country || props.departamento || 'Desconocido');
-  const safeType = escapeHTML(props.tipo_monumento || props.desc || 'Patrimonio');
+  const safeTitle = escapeHTML(props.monument_name || props.nombre || t('monument'));
+  const safeAuthor = escapeHTML(props.author || props.autor || t('anonymous'));
+  const safeCountry = escapeHTML(props.country || props.departamento || t('unknown'));
+  const safeType = escapeHTML(props.monument_type || props.tipo_monumento || props.desc || t('heritage'));
   const safeRegion = escapeHTML(props.region || safeCountry);
   const regColor = REGION_COLORS[props.region] || '#9e2a2b';
   const thumbUrl = props.thumb_url || props.img_url;
   const badgeLabel = safeRegion === safeCountry ? safeCountry : `${safeRegion} &bull; ${safeCountry}`;
   const hasCoords = props.has_gps && props.lat != null && props.lng != null;
-  const coordsLabel = hasCoords ? `${Number(props.lat).toFixed(5)}, ${Number(props.lng).toFixed(5)}` : 'N/D';
+  const coordsLabel = hasCoords ? `${Number(props.lat).toFixed(5)}, ${Number(props.lng).toFixed(5)}` : 'N/A';
+  const monumentId = props.monument_id || props.id_monumento || '';
   const infoboxId = `infobox-${props.id}-${Math.random().toString(36).slice(2, 7)}`;
 
   setTimeout(() => enrichMonumentInfobox(props, infoboxId), 30);
@@ -505,18 +539,18 @@ function createPopupContent(props) {
         <div class="popup-title">${safeTitle}</div>
         <table class="cdx-infobox">
           <tbody id="${infoboxId}">
-            <tr><th scope="row">País</th><td>${safeCountry}</td></tr>
-            <tr><th scope="row">Tipo</th><td>${safeType}</td></tr>
-            ${props.id_monumento ? `<tr><th scope="row">ID Monumento</th><td>${escapeHTML(props.id_monumento)}</td></tr>` : ''}
-            <tr><th scope="row">Coordenadas</th><td>${coordsLabel}</td></tr>
-            <tr><th scope="row">Edición</th><td>${escapeHTML(String(props.edition || props.fecha || '2026'))}</td></tr>
-            ${props.monument_photo_count > 1 ? `<tr><th scope="row">Fotos</th><td>${props.monument_photo_count}</td></tr>` : ''}
+            <tr><th scope="row">${escapeHTML(t('country'))}</th><td>${safeCountry}</td></tr>
+            <tr><th scope="row">${escapeHTML(t('type'))}</th><td>${safeType}</td></tr>
+            ${monumentId ? `<tr><th scope="row">${escapeHTML(t('monument_id'))}</th><td>${escapeHTML(monumentId)}</td></tr>` : ''}
+            <tr><th scope="row">${escapeHTML(t('coordinates'))}</th><td>${coordsLabel}</td></tr>
+            <tr><th scope="row">${escapeHTML(t('edition'))}</th><td>${escapeHTML(String(props.edition || props.fecha || '2026'))}</td></tr>
+            ${props.monument_photo_count > 1 ? `<tr><th scope="row">${escapeHTML(t('photos_grouped'))}</th><td>${props.monument_photo_count}</td></tr>` : ''}
           </tbody>
         </table>
         <div class="popup-meta">
           <div class="popup-meta-item">
             <i class="fa-solid fa-user"></i>
-            <a href="https://commons.wikimedia.org/wiki/User:${encodeURIComponent(props.autor || '')}" target="_blank" rel="noopener noreferrer" class="author-user-link" title="Ver perfil de ${safeAuthor} en Wikimedia Commons">
+            <a href="https://commons.wikimedia.org/wiki/User:${encodeURIComponent(props.author || props.autor || '')}" target="_blank" rel="noopener noreferrer" class="author-user-link">
               <strong>${safeAuthor}</strong>
             </a>
           </div>
@@ -527,7 +561,7 @@ function createPopupContent(props) {
         </div>
         <div class="popup-actions">
           <button class="btn-popup btn-popup-primary" onclick="openLightboxById(${props.id})">
-            <i class="fa-solid fa-eye"></i> Ver Foto
+            <i class="fa-solid fa-eye"></i> ${escapeHTML(t('view_photo'))}
           </button>
           <a class="btn-popup btn-popup-outline" href="${props.commons_url}" target="_blank" rel="noopener noreferrer">
             <i class="fa-solid fa-arrow-up-right-from-square"></i> Commons
@@ -796,7 +830,7 @@ function updateFilters(sourceEvent = null) {
 
     const defaultAuthorOpt = document.createElement('option');
     defaultAuthorOpt.value = 'all';
-    defaultAuthorOpt.textContent = `Todos los Fotógrafos (${totalMatchingPhotos.toLocaleString()})`;
+    defaultAuthorOpt.textContent = `${t('all_authors')} (${totalMatchingPhotos.toLocaleString()})`;
     if (currentVal === 'all') defaultAuthorOpt.selected = true;
     authorSelect.appendChild(defaultAuthorOpt);
 
@@ -884,9 +918,9 @@ function updateExportBadge() {
  */
 function renderStatsSummary() {
   if (!state.stats) return;
-  const total = Number(state.stats.total_fotos ?? 0);
-  const gps = Number(state.stats.fotos_con_gps ?? state.stats.fotos_gps ?? 0);
-  const authors = Number(state.stats.total_autores ?? 0);
+  const total = Number(state.stats.total_photos ?? state.stats.total_fotos ?? 0);
+  const gps = Number(state.stats.gps_photos ?? state.stats.fotos_con_gps ?? state.stats.fotos_gps ?? 0);
+  const authors = Number(state.stats.total_authors ?? state.stats.total_autores ?? 0);
   const elTotal = document.getElementById('stat-total-photos');
   const elGps = document.getElementById('stat-gps-photos');
   const elAuthors = document.getElementById('stat-authors');
@@ -915,7 +949,7 @@ function renderGalleryPreview() {
   const photosToShow = photos.slice(0, countToShow);
 
   if (photosToShow.length === 0) {
-    grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:#9ca3af; padding:20px; font-size:12px;">No hay fotos que coincidan con los filtros seleccionados.</div>';
+    grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; color:#9ca3af; padding:20px; font-size:12px;">${escapeHTML(t('no_matching_photos'))}</div>`;
     return;
   }
 
@@ -964,10 +998,11 @@ function renderGalleryPreview() {
 function updateFilteredCountBadge() {
   const badge = document.getElementById('filtered-count-badge');
   if (badge) {
+    const unit = t('photos_count');
     if (state.filteredPhotos.length === state.filteredPoints.length) {
-      badge.innerText = `${state.filteredPhotos.length.toLocaleString()} fotos`;
+      badge.innerText = `${state.filteredPhotos.length.toLocaleString()} ${unit}`;
     } else {
-      badge.innerText = `${state.filteredPhotos.length.toLocaleString()} fotos (${state.filteredPoints.length.toLocaleString()} en mapa)`;
+      badge.innerText = `${state.filteredPhotos.length.toLocaleString()} ${unit} (${state.filteredPoints.length.toLocaleString()})`;
     }
   }
 }
@@ -1580,7 +1615,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (c) countries.set(c, (countries.get(c) || 0) + 1);
       });
       const current = countrySelect.value;
-      countrySelect.innerHTML = '<option value="all">Todos los Países</option>';
+      countrySelect.innerHTML = `<option value="all">${escapeHTML(t('all_countries'))}</option>`;
       Array.from(countries.entries()).sort((a, b) => b[1] - a[1]).forEach(([c, count]) => {
         const opt = document.createElement('option');
         opt.value = c;
@@ -1592,11 +1627,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (monumentTypeSelect) {
       const types = new Map();
       features.forEach(f => {
-        const t = (f.properties && (f.properties.tipo_monumento || f.properties.monument_type)) || '';
-        if (t) types.set(t, (types.get(t) || 0) + 1);
+        const typeVal = (f.properties && (f.properties.monument_type || f.properties.tipo_monumento)) || '';
+        if (typeVal) types.set(typeVal, (types.get(typeVal) || 0) + 1);
       });
       const current = monumentTypeSelect.value;
-      monumentTypeSelect.innerHTML = '<option value="all">Todos los Tipos</option>';
+      monumentTypeSelect.innerHTML = `<option value="all">${escapeHTML(t('all_types'))}</option>`;
       Array.from(types.entries()).sort((a, b) => b[1] - a[1]).forEach(([t, count]) => {
         const opt = document.createElement('option');
         opt.value = t;
@@ -1717,7 +1752,7 @@ document.addEventListener('DOMContentLoaded', () => {
     showLoading(true);
     try {
       const [pointsRes, statsRes] = await Promise.all([
-        fetch(`api.php?action=puntos&edition=${encodeURIComponent(year)}`).then(r => r.json()),
+        fetch(`api.php?action=points&edition=${encodeURIComponent(year)}`).then(r => r.json()),
         fetch(`api.php?action=stats&edition=${encodeURIComponent(year)}`).then(r => r.json()).catch(() => null)
       ]);
       if (pointsRes && Array.isArray(pointsRes.features)) {

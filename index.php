@@ -153,10 +153,10 @@ $statsFile = "$dataDir/$selectedYear/wlm_stats.json";
     $stats = $hasLocalStats ? json_decode(file_get_contents($statsFile), true) : null;
 }
 
-$totalFotos = number_format($stats['total_fotos'] ?? 0);
-$fotosGps = number_format($stats['fotos_con_gps'] ?? ($stats['fotos_gps'] ?? 0));
-$fotosSinGps = number_format($stats['fotos_sin_gps'] ?? 0);
-$totalAutores = number_format($stats['total_autores'] ?? 0);
+$totalFotos = number_format($stats['total_photos'] ?? ($stats['total_fotos'] ?? 0));
+$fotosGps = number_format($stats['gps_photos'] ?? ($stats['fotos_con_gps'] ?? ($stats['fotos_gps'] ?? 0)));
+$fotosSinGps = number_format($stats['no_gps_photos'] ?? ($stats['fotos_sin_gps'] ?? 0));
+$totalAutores = number_format($stats['total_authors'] ?? ($stats['total_autores'] ?? 0));
 $totalRegiones = count($stats['conteo_regiones'] ?? []);
 
 $regiones = [
@@ -260,8 +260,8 @@ if (false) {
 <body>
 
   <!-- Mobile Toggle Button (Positioned cleanly beside Leaflet zoom controls) -->
-  <button id="mobile-sidebar-toggle" class="mobile-toggle-btn" aria-label="Abrir panel de filtros">
-    <i class="fa-solid fa-filter"></i> <span>Filtros</span>
+  <button id="mobile-sidebar-toggle" class="mobile-toggle-btn" aria-label="Open filters panel">
+    <i class="fa-solid fa-filter"></i> <span data-i18n="filters">Filters</span>
   </button>
 
   <!-- Mobile Backdrop Overlay -->
@@ -269,7 +269,7 @@ if (false) {
 
   <div id="app-layout">
     <!-- Sidebar / Filter Panel -->
-    <aside id="sidebar" role="region" aria-label="Filtros y Estadísticas">
+    <aside id="sidebar" role="region" aria-label="Filters and Statistics">
       <!-- Header -->
       <header class="sidebar-header">
         <div class="brand-badge">
@@ -278,43 +278,44 @@ if (false) {
           </div>
           <div class="brand-titles">
             <h1 id="brand-title">Wiki Loves Monuments <span class="year-tag" id="brand-year-tag">2026</span></h1>
-            <p id="brand-subtitle">Global Cultural Heritage Explorer</p>
+            <p id="brand-subtitle" data-i18n="subtitle">Global Cultural Heritage Explorer</p>
           </div>
         </div>
         <!-- Mobile Close Button (inside header, preventing any header overlap) -->
-        <button id="sidebar-close-btn" class="sidebar-close-btn" aria-label="Cerrar panel de filtros">
+        <button id="sidebar-close-btn" class="sidebar-close-btn" aria-label="Close filters panel">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </header>
 
-      <!-- Selector de Edición WLM (2026 Primaria + Ediciones Anteriores) -->
+      <!-- WLM Edition & Language Selector -->
       <?php $selectedYear = isset($_GET['edition']) ? preg_replace('/[^a-zA-Z0-9_-]/', '', $_GET['edition']) : '2026'; ?>
-      <div class="edition-year-bar" style="padding: 10px 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+      <div class="edition-year-bar" style="padding: 10px 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
         <label for="edition-year-select" style="font-size: 0.78rem; font-weight: 600; color: #94a3b8; white-space: nowrap;">
-          <i class="fa-solid fa-calendar-days"></i> Edición:
+          <i class="fa-solid fa-calendar-days"></i> <span data-i18n="edition_label">Edition:</span>
         </label>
-        <select id="edition-year-select" class="select-control" style="flex: 1; padding: 6px 10px; font-size: 0.82rem;" aria-label="Seleccionar edición de Wiki Loves Monuments">
-          <option value="2026" <?= $selectedYear === '2026' ? 'selected' : '' ?>>2026 (Edición Principal)</option>
+        <select id="edition-year-select" class="select-control" style="flex: 1; min-width: 130px; padding: 6px 10px; font-size: 0.82rem;" aria-label="Select Wiki Loves Monuments edition">
+          <option value="2026" data-i18n="edition_primary" <?= $selectedYear === '2026' ? 'selected' : '' ?>>2026 (Primary Edition)</option>
           <?php for ($y = 2025; $y >= 2010; $y--): ?>
           <option value="<?= $y ?>" <?= $selectedYear === (string)$y ? 'selected' : '' ?>><?= $y ?></option>
           <?php endfor; ?>
-          <option value="all" <?= $selectedYear === 'all' ? 'selected' : '' ?>>Todas las ediciones</option>
+          <option value="all" data-i18n="all_editions" <?= $selectedYear === 'all' ? 'selected' : '' ?>>All editions</option>
         </select>
+        <select id="lang-selector" class="select-control" style="width: auto; max-width: 120px; padding: 6px 8px; font-size: 0.8rem;" aria-label="Language"></select>
       </div>
 
-      <!-- Quick Stats (Pre-renderizados en PHP) -->
+      <!-- Quick Stats -->
       <div class="stats-summary">
         <div class="stat-item">
           <span class="stat-num" id="stat-total-photos"><?= htmlspecialchars($totalFotos) ?></span>
-          <span class="stat-label">Total Fotos</span>
+          <span class="stat-label" data-i18n="stat_total_photos">Total Photos</span>
         </div>
         <div class="stat-item">
           <span class="stat-num" id="stat-gps-photos"><?= htmlspecialchars($fotosGps) ?></span>
-          <span class="stat-label">En Mapa</span>
+          <span class="stat-label" data-i18n="stat_on_map">On Map</span>
         </div>
         <div class="stat-item">
           <span class="stat-num" id="stat-authors"><?= htmlspecialchars($totalAutores) ?></span>
-          <span class="stat-label">Autores</span>
+          <span class="stat-label" data-i18n="stat_authors">Authors</span>
         </div>
       </div>
 
@@ -324,12 +325,12 @@ if (false) {
         <!-- Search -->
         <div class="form-group">
           <label for="search-input" class="section-label">
-            <span>Buscar Monumento / País / Autor</span>
+            <span data-i18n="search_label">Search Monument / Country / Author</span>
           </label>
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="search-input" class="input-control" placeholder="Ej: Catedral, Colombia, BIC..." autocomplete="off">
-            <button id="clear-search-btn" class="clear-search-btn" title="Limpiar búsqueda"><i class="fa-solid fa-xmark"></i></button>
+            <input type="text" id="search-input" class="input-control" placeholder="e.g. Cathedral, Colombia, Castle..." data-i18n-placeholder="search_placeholder" autocomplete="off">
+            <button id="clear-search-btn" class="clear-search-btn" title="Clear"><i class="fa-solid fa-xmark"></i></button>
           </div>
         </div>
 
@@ -359,24 +360,24 @@ if (false) {
         <!-- Filter by Country (Worldwide WLM) -->
         <div class="form-group" id="group-filter-country">
           <label for="filter-country" class="section-label">
-            <span>País / Territorio</span>
+            <span data-i18n="country_label">Country / Territory</span>
           </label>
           <select id="filter-country" class="select-control">
-            <option value="all">Todos los Países</option>
+            <option value="all" data-i18n="all_countries">All Countries</option>
           </select>
         </div>
 
         <!-- Filter by Monument Type & Grouping -->
         <div class="form-group" id="group-filter-monument-type">
           <label for="filter-monument-type" class="section-label">
-            <span>Tipo de Monumento</span>
+            <span data-i18n="monument_type_label">Monument Type</span>
           </label>
           <select id="filter-monument-type" class="select-control">
-            <option value="all">Todos los Tipos</option>
+            <option value="all" data-i18n="all_types">All Types</option>
           </select>
           <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:0.8rem; color:#cbd5e1; cursor:pointer;">
             <input type="checkbox" id="toggle-group-monuments" checked>
-            <span>Agrupar fotos por monumento</span>
+            <span data-i18n="group_by_monument">Group photos by monument</span>
           </label>
         </div>
 
@@ -405,14 +406,16 @@ if (false) {
         <!-- Filter by Author / Photographer -->
         <div class="form-group">
           <label for="filter-author" class="section-label">
-            <span>Fotógrafo / Usuario Wikimedia</span>
+            <span data-i18n="author_label">Photographer / Wikimedia User</span>
           </label>
           <select id="filter-author" class="select-control">
-            <option value="all">Todos los Fotógrafos (<?= htmlspecialchars($totalFotos) ?>)</option>
+            <option value="all">All Photographers (<?= htmlspecialchars($totalFotos) ?>)</option>
             <?php 
-            if (!empty($stats['top_autores'])) {
-                foreach ($stats['top_autores'] as $autor) {
-                    echo '<option value="' . htmlspecialchars($autor['autor']) . '">' . htmlspecialchars($autor['autor']) . ' (' . htmlspecialchars(number_format($autor['total'])) . ')</option>';
+            $topAuthors = $stats['top_authors'] ?? ($stats['top_autores'] ?? []);
+            if (!empty($topAuthors)) {
+                foreach ($topAuthors as $authorRow) {
+                    $authorName = $authorRow['author'] ?? ($authorRow['autor'] ?? '');
+                    echo '<option value="' . htmlspecialchars($authorName) . '">' . htmlspecialchars($authorName) . ' (' . htmlspecialchars(number_format($authorRow['total'])) . ')</option>';
                 }
             }
             ?>
@@ -436,9 +439,9 @@ if (false) {
 
         <!-- Export to Excel Button -->
         <div class="form-group">
-          <button id="export-excel-btn" class="btn-export-excel" title="Descargar datos filtrados en formato Excel (.xlsx)">
+          <button id="export-excel-btn" class="btn-export-excel" title="Download filtered data as Excel (.xlsx)">
             <i class="fa-solid fa-file-excel"></i>
-            <span id="export-btn-label">Exportar a Excel (.xlsx)</span>
+            <span id="export-btn-label" data-i18n="export_excel">Export to Excel (.xlsx)</span>
             <span id="export-count-badge" class="export-badge"><?= htmlspecialchars($fotosGps) ?></span>
           </button>
         </div>
@@ -446,8 +449,8 @@ if (false) {
         <!-- Photos Gallery Preview -->
         <div class="photo-gallery-preview">
           <div class="section-label">
-            <span>Explorador de Fotos</span>
-            <span id="filtered-count-badge" class="badge-count">Cargando...</span>
+            <span data-i18n="photo_explorer">Photo Explorer</span>
+            <span id="filtered-count-badge" class="badge-count" data-i18n="loading">Loading...</span>
           </div>
           <div id="gallery-notice-container" class="gallery-notice-container">
             <div id="sidebar-no-gps-notice" class="sidebar-alert-notice hidden">
@@ -468,11 +471,11 @@ if (false) {
       <!-- Footer -->
       <footer class="sidebar-footer">
         <div class="footer-author">
-          Web diseñada por <a href="https://meta.wikimedia.org/wiki/User:Danielyepezgarces" target="_blank" rel="noopener noreferrer">Daniel Yepez Garces</a>
+          <span data-i18n="designed_by">Designed by</span> <a href="https://meta.wikimedia.org/wiki/User:Danielyepezgarces" target="_blank" rel="noopener noreferrer">Daniel Yepez Garces</a>
         </div>
         <div style="display:flex; justify-content:space-between;">
-          <span>Datos: <a href="https://commons.wikimedia.org/wiki/Commons:Wiki_Loves_Monuments_2026" target="_blank" rel="noopener noreferrer">Wiki Loves Monuments</a></span>
-          <span>Cartografía: OpenStreetMap / Wikimedia</span>
+          <span><span data-i18n="data_source">Data:</span> <a href="https://commons.wikimedia.org/wiki/Commons:Wiki_Loves_Monuments_2026" target="_blank" rel="noopener noreferrer">Wiki Loves Monuments</a></span>
+          <span data-i18n="cartography">Cartography: OpenStreetMap / Wikimedia</span>
         </div>
       </footer>
     </aside>
@@ -570,6 +573,9 @@ if (false) {
     window.PHP_STATS = <?= json_encode($stats, JSON_UNESCAPED_UNICODE) ?>;
     window.INITIAL_EDITION = <?= json_encode(isset($_GET['edition']) && $_GET['edition'] === 'wikidia' ? 'wikidia' : null) ?>;
   </script>
+
+  <!-- i18n -->
+  <script src="js/i18n.js?v=<?= file_exists("$baseDir/js/i18n.js") ? filemtime("$baseDir/js/i18n.js") : '1' ?>"></script>
 
   <!-- App Application JS -->
   <script src="js/app.js?v=<?= file_exists("$baseDir/js/app.js") ? filemtime("$baseDir/js/app.js") : '1' ?>"></script>
