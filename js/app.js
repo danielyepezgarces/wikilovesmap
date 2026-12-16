@@ -226,11 +226,12 @@ async function loadData() {
   try {
     showLoading(true);
 
+    const yearParam = encodeURIComponent(state.selectedYear || '2026');
     const [puntosRes, fotosRes, regionesRes, statsRes] = await Promise.all([
-      fetch('data/wle_colombia_puntos.geojson').then(r => r.json()),
-      fetch('data/wle_colombia_fotos.json').then(r => r.json()),
-      fetch('data/colombia_regiones.geojson').then(r => r.json()),
-      state.stats ? Promise.resolve(state.stats) : fetch('data/wle_colombia_stats.json').then(r => r.json())
+      fetch(`api.php?action=puntos&edition=${yearParam}`).then(r => r.ok ? r.json() : { features: [] }).catch(() => ({ features: [] })),
+      Promise.resolve([]),
+      Promise.resolve(null),
+      state.stats ? Promise.resolve(state.stats) : fetch(`api.php?action=stats&edition=${yearParam}`).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
 
     state.allPoints = puntosRes.features || [];

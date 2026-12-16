@@ -144,7 +144,11 @@ if ($isWikidiaInitial) {
         'top_autores' => []
     ];
 } else {
-    $statsFile = "$dataDir/wle_colombia_stats.json";
+    $selectedYear = isset($_GET['edition']) ? preg_replace('/[^a-zA-Z0-9_-]/', '', $_GET['edition']) : '2026';
+if ($selectedYear === '') {
+    $selectedYear = '2026';
+}
+$statsFile = "$dataDir/$selectedYear/wlm_stats.json";
     $stats = file_exists($statsFile) ? json_decode(file_get_contents($statsFile), true) : [
         'total_fotos' => 2387,
         'fotos_con_gps' => 906,
@@ -275,7 +279,7 @@ if (false) {
       <header class="sidebar-header">
         <div class="brand-badge">
           <div class="brand-icon">
-            <img id="brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/L%27WLM_logo-notext.svg/120px-L%27WLM_logo-notext.svg.png" alt="Wiki Loves Monuments Logo">
+            <img id="brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/c/ca/Wiki_Loves_Monuments_Logo_notext.svg" alt="Wiki Loves Monuments Logo">
           </div>
           <div class="brand-titles">
             <h1 id="brand-title">Wiki Loves Monuments <span class="year-tag" id="brand-year-tag">2026</span></h1>
