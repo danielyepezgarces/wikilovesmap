@@ -149,21 +149,14 @@ if ($selectedYear === '') {
     $selectedYear = '2026';
 }
 $statsFile = "$dataDir/$selectedYear/wlm_stats.json";
-    $stats = file_exists($statsFile) ? json_decode(file_get_contents($statsFile), true) : [
-        'total_fotos' => 2387,
-        'fotos_con_gps' => 906,
-        'fotos_sin_gps' => 1481,
-        'total_autores' => 74,
-        'conteo_regiones' => [],
-        'conteo_departamentos' => [],
-        'top_autores' => []
-    ];
+    $hasLocalStats = file_exists($statsFile);
+    $stats = $hasLocalStats ? json_decode(file_get_contents($statsFile), true) : null;
 }
 
-$totalFotos = number_format($stats['total_fotos'] ?? ($isWikidiaInitial ? 0 : 2387));
-$fotosGps = number_format($stats['fotos_con_gps'] ?? ($isWikidiaInitial ? 0 : 906));
-$fotosSinGps = number_format($stats['fotos_sin_gps'] ?? ($isWikidiaInitial ? 0 : 1481));
-$totalAutores = number_format($stats['total_autores'] ?? ($isWikidiaInitial ? 0 : 74));
+$totalFotos = number_format($stats['total_fotos'] ?? 0);
+$fotosGps = number_format($stats['fotos_con_gps'] ?? ($stats['fotos_gps'] ?? 0));
+$fotosSinGps = number_format($stats['fotos_sin_gps'] ?? 0);
+$totalAutores = number_format($stats['total_autores'] ?? 0);
 $totalRegiones = count($stats['conteo_regiones'] ?? []);
 
 $regiones = [

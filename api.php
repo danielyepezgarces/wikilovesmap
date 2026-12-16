@@ -99,14 +99,25 @@ switch ($action) {
                 $conteoTipos[$row['tipo_monumento']] = (int)$row['total'];
             }
 
+            $stmtAuthors = $pdo->prepare("SELECT autor, COUNT(*) AS total FROM wlm_photos {$where} GROUP BY autor ORDER BY total DESC LIMIT 100");
+            $stmtAuthors->execute($params);
+            $topAutores = [];
+            foreach ($stmtAuthors->fetchAll() as $row) {
+                $topAutores[] = ['autor' => $row['autor'], 'total' => (int)$row['total']];
+            }
+
+            $totalFotos = (int)($summary['total_fotos'] ?? 0);
             echo json_encode([
                 'edition' => $edition,
-                'total_fotos' => (int)($summary['total_fotos'] ?? 0),
-                'fotos_gps' => (int)($summary['total_fotos'] ?? 0),
+                'total_fotos' => $totalFotos,
+                'fotos_con_gps' => $totalFotos,
+                'fotos_gps' => $totalFotos,
+                'fotos_sin_gps' => 0,
                 'total_monumentos' => (int)($summary['total_monumentos'] ?? 0),
                 'total_autores' => (int)($summary['total_autores'] ?? 0),
                 'conteo_paises' => $conteoPaises,
                 'conteo_tipos' => $conteoTipos,
+                'top_autores' => $topAutores,
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -118,11 +129,14 @@ switch ($action) {
             echo json_encode([
                 'edition' => $edition,
                 'total_fotos' => 0,
+                'fotos_con_gps' => 0,
                 'fotos_gps' => 0,
+                'fotos_sin_gps' => 0,
                 'total_monumentos' => 0,
                 'total_autores' => 0,
                 'conteo_paises' => [],
                 'conteo_tipos' => [],
+                'top_autores' => [],
             ], JSON_UNESCAPED_UNICODE);
         }
         break;
@@ -158,8 +172,12 @@ switch ($action) {
                 $params[':maxLat'] = $bboxCoords[3];
             }
 
+            $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 2000;
+            if ($limit <= 0 || $limit > 10000) {
+                $limit = 2000;
+            }
             $where = $clauses ? ('WHERE ' . implode(' AND ', $clauses)) : '';
-            $stmt = $pdo->prepare("SELECT edition, country, id_monumento, nombre_monumento, tipo_monumento, autor, lat, lon, url_commons, miniatura FROM wlm_photos {$where}");
+            $stmt = $pdo->prepare("SELECT id, edition, country, id_monumento, nombre_monumento, tipo_monumento, autor, lat, lon, url_commons, miniatura FROM wlm_photos {$where} ORDER BY id DESC LIMIT {$limit}");
             $stmt->execute($params);
 
             $features = [];
@@ -171,6 +189,7 @@ switch ($action) {
                         'coordinates' => [(float)$row['lon'], (float)$row['lat']],
                     ],
                     'properties' => [
+                        'id' => (int)$row['id'],
                         'edition' => (string)$row['edition'],
                         'country' => $row['country'],
                         'id_monumento' => $row['id_monumento'],

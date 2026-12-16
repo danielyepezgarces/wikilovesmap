@@ -218,6 +218,41 @@ function initMap(initialMode = 'wle') {
   state.map.addLayer(state.clusterGroup);
 }
 
+function normalizeWlmFeatures(features) {
+  if (!Array.isArray(features)) return [];
+  return features.map((f, idx) => {
+    const p = f.properties || {};
+    const coords = (f.geometry && Array.isArray(f.geometry.coordinates)) ? f.geometry.coordinates : [0, 0];
+    const lon = Number(coords[0]);
+    const lat = Number(coords[1]);
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lon) && (lat !== 0 || lon !== 0);
+    const id = p.id || (idx + 1);
+    const thumb = p.miniatura || p.thumb_url || p.img_url || '';
+    const commonsUrl = p.url_commons || p.commons_url || '#';
+    const props = {
+      ...p,
+      id,
+      nombre: p.nombre || p.nombre_monumento || 'Monumento',
+      desc: p.desc || p.tipo_monumento || '',
+      departamento: p.departamento || p.country || '',
+      region: p.region || p.country || 'Mundo',
+      autor: p.autor || 'Anónimo',
+      fecha: p.fecha || p.edition || state.selectedYear || '2026',
+      commons_url: commonsUrl,
+      thumb_url: thumb,
+      img_url: p.img_url || thumb,
+      map_url: p.map_url || (hasCoords ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}` : '#'),
+      has_gps: hasCoords,
+      lat: hasCoords ? lat : null,
+      lng: hasCoords ? lon : null
+    };
+    return {
+      ...f,
+      properties: props
+    };
+  });
+}
+
 /**
  * Load Data files asynchronously
  * (departments GeoJSON is lazy-loaded only when requested to save bandwidth)
@@ -227,21 +262,27 @@ async function loadData() {
     showLoading(true);
 
     const yearParam = encodeURIComponent(state.selectedYear || '2026');
-    const [puntosRes, fotosRes, regionesRes, statsRes] = await Promise.all([
+    const [puntosRes, statsRes] = await Promise.all([
       fetch(`api.php?action=puntos&edition=${yearParam}`).then(r => r.ok ? r.json() : { features: [] }).catch(() => ({ features: [] })),
-      Promise.resolve([]),
-      Promise.resolve(null),
-      state.stats ? Promise.resolve(state.stats) : fetch(`api.php?action=stats&edition=${yearParam}`).then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch(`api.php?action=stats&edition=${yearParam}`).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
 
-    state.allPoints = puntosRes.features || [];
-    state.allPhotos = fotosRes || [];
+    const normalized = normalizeWlmFeatures(puntosRes.features || []);
+    state.allPoints = normalized;
+    state.filteredPoints = normalized;
+    state.allPhotos = normalized.map(f => f.properties);
     state.filteredPhotos = [...state.allPhotos];
-    state.regionsGeoJSON = regionesRes;
-    state.stats = statsRes;
+    if (statsRes) {
+      state.stats = statsRes;
+    }
 
     renderStatsSummary();
     renderRegionsLayer();
+    if (typeof window.refreshWlmFilters === 'function') {
+      window.refreshWlmFilters(state.allPoints);
+    }
+    updateMapMarkers();
+    renderGalleryPreview();
     showLoading(false);
   } catch (error) {
     console.error('Error cargando datos:', error);
@@ -768,9 +809,15 @@ function updateExportBadge() {
  */
 function renderStatsSummary() {
   if (!state.stats) return;
-  document.getElementById('stat-total-photos').innerText = state.stats.total_fotos.toLocaleString();
-  document.getElementById('stat-gps-photos').innerText = state.stats.fotos_con_gps.toLocaleString();
-  document.getElementById('stat-authors').innerText = state.stats.total_autores.toLocaleString();
+  const total = Number(state.stats.total_fotos ?? 0);
+  const gps = Number(state.stats.fotos_con_gps ?? state.stats.fotos_gps ?? 0);
+  const authors = Number(state.stats.total_autores ?? 0);
+  const elTotal = document.getElementById('stat-total-photos');
+  const elGps = document.getElementById('stat-gps-photos');
+  const elAuthors = document.getElementById('stat-authors');
+  if (elTotal) elTotal.innerText = total.toLocaleString();
+  if (elGps) elGps.innerText = gps.toLocaleString();
+  if (elAuthors) elAuthors.innerText = authors.toLocaleString();
 }
 
 /**
@@ -1550,6 +1597,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  window.refreshWlmFilters = populateWlmFilters;
+  if (Array.isArray(state.allPoints) && state.allPoints.length > 0) {
+    populateWlmFilters(state.allPoints);
+  }
+
   function applyWlmFilters() {
     if (!Array.isArray(state.allPoints)) return;
     const country = countrySelect ? countrySelect.value : 'all';
@@ -1562,9 +1614,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return true;
     });
     state.filteredPoints = groupPointsByMonument(filtered);
-    if (typeof renderMarkers === 'function') {
-      renderMarkers(state.filteredPoints);
-    }
+    state.filteredPhotos = filtered.map(f => f.properties);
+    state.galleryPage = 1;
+    updateMapMarkers();
+    renderGalleryPreview();
   }
 
   if (countrySelect) countrySelect.addEventListener('change', applyWlmFilters);
@@ -1593,12 +1646,15 @@ document.addEventListener('DOMContentLoaded', () => {
         fetch(`api.php?action=stats&edition=${encodeURIComponent(year)}`).then(r => r.json()).catch(() => null)
       ]);
       if (pointsRes && Array.isArray(pointsRes.features)) {
-        state.allPoints = pointsRes.features;
+        const normalized = normalizeWlmFeatures(pointsRes.features);
+        state.allPoints = normalized;
+        state.allPhotos = normalized.map(f => f.properties);
         populateWlmFilters(state.allPoints);
         applyWlmFilters();
       }
       if (statsRes) {
         state.stats = statsRes;
+        renderStatsSummary();
       }
     } catch (err) {
       console.error('Error al cambiar de edición:', err);
