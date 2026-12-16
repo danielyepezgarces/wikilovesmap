@@ -1510,10 +1510,51 @@ document.addEventListener('DOMContentLoaded', () => {
     return Array.from(grouped.values());
   }
 
+  async function highlightSelectedCountry(country) {
+    if (!state.map) return;
+    if (state.countryLayer) {
+      state.map.removeLayer(state.countryLayer);
+      state.countryLayer = null;
+    }
+    if (!country || country === 'all') {
+      state.map.setView(WORLD_CENTER, WORLD_ZOOM);
+      return;
+    }
+    try {
+      if (!state.worldCountriesGeoJSON) {
+        const res = await fetch('data/world_countries.geojson');
+        if (!res.ok) return;
+        state.worldCountriesGeoJSON = await res.json();
+      }
+      const target = country.toLowerCase();
+      const match = (state.worldCountriesGeoJSON.features || []).find(f => {
+        const p = f.properties || {};
+        return (p.ISO_A2 && p.ISO_A2.toLowerCase() === target) ||
+               (p.ISO_A3 && p.ISO_A3.toLowerCase() === target) ||
+               (p.NAME && p.NAME.toLowerCase() === target) ||
+               (p.ADMIN && p.ADMIN.toLowerCase() === target);
+      });
+      if (match) {
+        state.countryLayer = L.geoJSON(match, {
+          style: {
+            color: '#9e2a2b',
+            weight: 2,
+            fillColor: '#9e2a2b',
+            fillOpacity: 0.22
+          }
+        }).addTo(state.map);
+        state.map.fitBounds(state.countryLayer.getBounds(), { padding: [30, 30] });
+      }
+    } catch (err) {
+      console.warn('No se pudo cargar world_countries.geojson:', err);
+    }
+  }
+
   function applyWlmFilters() {
     if (!Array.isArray(state.allPoints)) return;
     const country = countrySelect ? countrySelect.value : 'all';
     const mType = monumentTypeSelect ? monumentTypeSelect.value : 'all';
+    highlightSelectedCountry(country);
     const filtered = state.allPoints.filter(f => {
       const p = f.properties || {};
       if (country !== 'all' && (p.country || p.country_code || '') !== country) return false;
