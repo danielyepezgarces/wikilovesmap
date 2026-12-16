@@ -1522,7 +1522,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     try {
       if (!state.worldCountriesGeoJSON) {
-        const res = await fetch('data/world_countries.geojson');
+        const res = await fetch('data/world_countries.geojson', { cache: 'force-cache' });
         if (!res.ok) return;
         state.worldCountriesGeoJSON = await res.json();
       }
