@@ -407,17 +407,85 @@ function createMarkerIcon(regionName) {
   });
 }
 
+const commonsExtMetaCache = new Map();
+
+function stripHtmlTags(html) {
+  if (!html) return '';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return (tmp.textContent || tmp.innerText || '').trim();
+}
+
+function extractCommonsFileTitle(commonsUrl) {
+  if (!commonsUrl || !commonsUrl.includes('/wiki/')) return '';
+  const idx = commonsUrl.indexOf('/wiki/');
+  let title = commonsUrl.slice(idx + 6).split('#')[0].split('?')[0];
+  try {
+    title = decodeURIComponent(title);
+  } catch (_) {}
+  return title.startsWith('File:') ? title : '';
+}
+
+async function enrichMonumentInfobox(props, containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const fileTitle = extractCommonsFileTitle(props.commons_url || props.url_commons || '');
+  if (!fileTitle) return;
+
+  try {
+    let meta = commonsExtMetaCache.get(fileTitle);
+    if (!meta) {
+      const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(fileTitle)}&prop=imageinfo&iiprop=extmetadata&format=json&origin=*`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) return;
+      const data = await res.json();
+      const pages = (data && data.query && data.query.pages) || {};
+      const firstPage = Object.values(pages)[0];
+      meta = (firstPage && firstPage.imageinfo && firstPage.imageinfo[0] && firstPage.imageinfo[0].extmetadata) || {};
+      commonsExtMetaCache.set(fileTitle, meta);
+    }
+
+    const targetEl = document.getElementById(containerId);
+    if (!targetEl) return;
+
+    const descText = stripHtmlTags(meta.ImageDescription && meta.ImageDescription.value);
+    const licenseText = stripHtmlTags(meta.LicenseShortName && meta.LicenseShortName.value);
+    const dateText = stripHtmlTags(meta.DateTimeOriginal && meta.DateTimeOriginal.value);
+
+    const rows = [];
+    if (dateText) rows.push(`<div><strong>Fecha:</strong> ${escapeHTML(dateText.slice(0, 32))}</div>`);
+    if (licenseText) rows.push(`<div><strong>Licencia:</strong> ${escapeHTML(licenseText)}</div>`);
+    if (descText) {
+      const shortDesc = descText.length > 160 ? descText.slice(0, 157) + '...' : descText;
+      rows.push(`<div style="margin-top:4px; color:#cbd5e1; line-height:1.35;">${escapeHTML(shortDesc)}</div>`);
+    }
+
+    if (rows.length > 0) {
+      targetEl.innerHTML = rows.join('');
+      targetEl.style.display = 'block';
+    }
+  } catch (_) {
+    // Silencioso si falla la consulta externa a Commons
+  }
+}
+
 /**
  * Build rich interactive popup HTML
  */
 function createPopupContent(props) {
-  const safeTitle = escapeHTML(props.nombre || 'Foto Wiki Loves Earth');
+  const safeTitle = escapeHTML(props.nombre || 'Monumento');
   const safeAuthor = escapeHTML(props.autor || 'Anónimo');
-  const safeDesc = escapeHTML(props.desc || 'Sin descripción disponible');
-  const safeDept = escapeHTML(props.departamento || 'Colombia');
-  const safeRegion = escapeHTML(props.region || 'Natural');
-  const regColor = REGION_COLORS[props.region] || '#10b981';
+  const safeCountry = escapeHTML(props.country || props.departamento || 'Desconocido');
+  const safeType = escapeHTML(props.tipo_monumento || props.desc || 'Patrimonio');
+  const safeRegion = escapeHTML(props.region || safeCountry);
+  const regColor = REGION_COLORS[props.region] || '#9e2a2b';
   const thumbUrl = props.thumb_url || props.img_url;
+  const badgeLabel = safeRegion === safeCountry ? safeCountry : `${safeRegion} &bull; ${safeCountry}`;
+  const hasCoords = props.has_gps && props.lat != null && props.lng != null;
+  const coordsLabel = hasCoords ? `${Number(props.lat).toFixed(5)}, ${Number(props.lng).toFixed(5)}` : 'N/D';
+  const infoboxId = `infobox-${props.id}-${Math.random().toString(36).slice(2, 7)}`;
+
+  setTimeout(() => enrichMonumentInfobox(props, infoboxId), 30);
 
   return `
     <div class="popup-card">
@@ -431,12 +499,23 @@ function createPopupContent(props) {
         />
         <div class="popup-badge-region">
           <span class="dot-indicator" style="background:${regColor};"></span>
-          <span>${safeRegion} &bull; ${safeDept}</span>
+          <span>${badgeLabel}</span>
         </div>
       </div>
       <div class="popup-body">
         <div class="popup-title">${safeTitle}</div>
-        <div class="popup-desc">${safeDesc}</div>
+        <div class="popup-infobox" style="margin:8px 0; padding:8px 10px; background:rgba(15,23,42,0.75); border:1px solid rgba(148,163,184,0.22); border-left:3px solid #9e2a2b; border-radius:6px; font-size:11.5px; color:#e2e8f0; display:flex; flex-direction:column; gap:3px;">
+          <div style="font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:0.4px; color:#fca5a5; margin-bottom:2px;">
+            <i class="fa-solid fa-landmark"></i> Infobox del Monumento
+          </div>
+          <div><strong>País:</strong> ${safeCountry}</div>
+          <div><strong>Tipo:</strong> ${safeType}</div>
+          ${props.id_monumento ? `<div><strong>ID Monumento:</strong> ${escapeHTML(props.id_monumento)}</div>` : ''}
+          <div><strong>Coordenadas:</strong> ${coordsLabel}</div>
+          <div><strong>Edición:</strong> ${escapeHTML(String(props.edition || props.fecha || '2026'))}</div>
+          ${props.monument_photo_count > 1 ? `<div><strong>Fotos agrupadas:</strong> ${props.monument_photo_count}</div>` : ''}
+          <div id="${infoboxId}" style="display:none; margin-top:4px; padding-top:4px; border-top:1px solid rgba(148,163,184,0.18);"></div>
+        </div>
         <div class="popup-meta">
           <div class="popup-meta-item">
             <i class="fa-solid fa-user"></i>
@@ -446,7 +525,7 @@ function createPopupContent(props) {
           </div>
           <div class="popup-meta-item">
             <i class="fa-solid fa-calendar-day"></i>
-            <span>${props.fecha || '2026'}</span>
+            <span>${escapeHTML(String(props.fecha || '2026'))}</span>
           </div>
         </div>
         <div class="popup-actions">

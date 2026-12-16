@@ -183,16 +183,18 @@ if (false) {
     $faviconImg = 'logo_wikidia.png';
     $keywords = 'WikiDía 2026, Quinta de Bolívar, Wikimedia Colombia, Caminata fotográfica, Bogotá, Wikimedia Commons, Mapa Interactivo';
 } else {
-    $pageTitle = 'Wiki Loves Earth Colombia 2026 - Mapa Interactivo y Biodiversidad';
-    $pageDesc = 'Visualizador cartográfico y explorador de fotografías georreferenciadas de la biodiversidad de Colombia por regiones naturales y departamentos.';
+    $hostUrl = 'https://wikilovesmonuments.toolforge.org';
+    $pageTitle = 'Wiki Loves Monuments - Mapa Interactivo Mundial';
+    $pageDesc = 'Explorador cartográfico mundial de fotografías georreferenciadas de monumentos y patrimonio cultural en Wiki Loves Monuments.';
     $pageUrl = $hostUrl . '/';
-    $pageImage = $hostUrl . '/biodiversidad_esfera.png';
-    $pageImageWidth = '720';
-    $pageImageHeight = '720';
+    $pageImage = 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Wiki_Loves_Monuments_Logo_notext.svg/512px-Wiki_Loves_Monuments_Logo_notext.svg.png';
+    $pageImageWidth = '512';
+    $pageImageHeight = '512';
     $pageImageType = 'image/png';
-    $pageImageAlt = 'Biodiversidad Esfera - Wiki Loves Earth Colombia 2026';
-    $faviconImg = 'biodiversidad_esfera.png';
-    $keywords = 'Wiki Loves Earth, WLE Colombia 2026, Wikimedia Commons, Biodiversidad Colombia, Mapa Interactivo, Fotografía de Naturaleza, IGAC, DANE';
+    $pageImageAlt = 'Wiki Loves Monuments Logo';
+    $faviconImg = 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Wiki_Loves_Monuments_Logo_notext.svg';
+    $appleIconImg = 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Wiki_Loves_Monuments_Logo_notext.svg/180px-Wiki_Loves_Monuments_Logo_notext.svg.png';
+    $keywords = 'Wiki Loves Monuments, WLM, Wikimedia Commons, Patrimonio Cultural, Monumentos, Mapa Interactivo';
 }
 ?>
 <!DOCTYPE html>
@@ -237,11 +239,11 @@ if (false) {
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" id="app-title" content="<?= $isWikidiaInitial ? 'WikiDía 2026' : 'WLE Colombia' ?>">
+  <meta name="apple-mobile-web-app-title" id="app-title" content="<?= $isWikidiaInitial ? 'WikiDía 2026' : 'Wiki Loves Monuments' ?>">
 
   <!-- Favicons -->
-  <link rel="icon" id="app-favicon" type="image/png" href="<?= htmlspecialchars($faviconImg) ?>">
-  <link rel="apple-touch-icon" id="app-apple-icon" href="<?= htmlspecialchars($faviconImg) ?>">
+  <link rel="icon" id="app-favicon" type="image/svg+xml" href="<?= htmlspecialchars($faviconImg) ?>">
+  <link rel="apple-touch-icon" id="app-apple-icon" href="<?= htmlspecialchars($appleIconImg ?? $faviconImg) ?>">
 
   <!-- Font Awesome Icons (Toolforge CDNjs con fallback local) -->
   <link rel="stylesheet" href="https://tools-static.wmflabs.org/cdnjs/ajax/libs/font-awesome/6.5.1/css/all.min.css" onerror="this.onerror=null;this.href='vendor/font-awesome/css/all.min.css';" />
