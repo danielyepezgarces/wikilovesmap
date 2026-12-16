@@ -32,7 +32,7 @@ function resolveEditionFile($dataDir, $edition, $editionFilename, $fallbackFilen
 
 switch ($action) {
     case 'editions':
-        $editions = ['2026', '2025', '2024', '2023'];
+        $editions = array_map('strval', range(2026, 2010));
         echo json_encode([
             'primary' => '2026',
             'editions' => $editions

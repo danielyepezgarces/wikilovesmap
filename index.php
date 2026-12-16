@@ -300,9 +300,9 @@ if (false) {
         </label>
         <select id="edition-year-select" class="select-control" style="flex: 1; padding: 6px 10px; font-size: 0.82rem;" aria-label="Seleccionar edición de Wiki Loves Monuments">
           <option value="2026" <?= $selectedYear === '2026' ? 'selected' : '' ?>>2026 (Edición Principal)</option>
-          <option value="2025" <?= $selectedYear === '2025' ? 'selected' : '' ?>>2025</option>
-          <option value="2024" <?= $selectedYear === '2024' ? 'selected' : '' ?>>2024</option>
-          <option value="2023" <?= $selectedYear === '2023' ? 'selected' : '' ?>>2023</option>
+          <?php for ($y = 2025; $y >= 2010; $y--): ?>
+          <option value="<?= $y ?>" <?= $selectedYear === (string)$y ? 'selected' : '' ?>><?= $y ?></option>
+          <?php endfor; ?>
           <option value="all" <?= $selectedYear === 'all' ? 'selected' : '' ?>>Todas las ediciones</option>
         </select>
       </div>
@@ -492,38 +492,7 @@ if (false) {
         <span id="map-no-gps-text">Mostrando fotos sin coordenadas GPS en la galería lateral</span>
       </div>
 
-      <!-- Map Legend -->
-      <div class="map-legend <?= $isWikidiaInitial ? 'hidden' : '' ?>" id="map-legend">
-        <div class="legend-title">
-          <span>Regiones Naturales</span>
-        </div>
-        <div class="legend-items">
-          <div class="legend-row">
-            <span class="legend-color-box" style="background: var(--reg-andina);"></span>
-            <span>Región Andina</span>
-          </div>
-          <div class="legend-row">
-            <span class="legend-color-box" style="background: var(--reg-caribe);"></span>
-            <span>Región Caribe</span>
-          </div>
-          <div class="legend-row">
-            <span class="legend-color-box" style="background: var(--reg-pacifica);"></span>
-            <span>Región Pacífica</span>
-          </div>
-          <div class="legend-row">
-            <span class="legend-color-box" style="background: var(--reg-orinoquia);"></span>
-            <span>Región Orinoquía</span>
-          </div>
-          <div class="legend-row">
-            <span class="legend-color-box" style="background: var(--reg-amazonia);"></span>
-            <span>Región Amazonía</span>
-          </div>
-          <div class="legend-row">
-            <span class="legend-color-box" style="background: var(--reg-insular);"></span>
-            <span>Región Insular</span>
-          </div>
-        </div>
-      </div>
+      <!-- Map Legend removed in WLM -->
     </main>
   </div>
 
