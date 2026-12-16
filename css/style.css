@@ -701,6 +701,48 @@ html, body {
   line-height: 1.3;
 }
 
+.cdx-infobox {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sidebar-header);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cdx-infobox th,
+.cdx-infobox td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+  text-align: left;
+}
+
+.cdx-infobox tr:last-child th,
+.cdx-infobox tr:last-child td {
+  border-bottom: none;
+}
+
+.cdx-infobox th {
+  width: 38%;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-color);
+}
+
+.cdx-infobox td {
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.cdx-infobox-desc {
+  color: var(--text-muted);
+  font-size: 0.73rem;
+  line-height: 1.4;
+}
+
 .popup-desc {
   font-size: 0.78rem;
   color: var(--text-muted);

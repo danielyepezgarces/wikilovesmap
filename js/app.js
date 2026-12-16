@@ -453,16 +453,15 @@ async function enrichMonumentInfobox(props, containerId) {
     const dateText = stripHtmlTags(meta.DateTimeOriginal && meta.DateTimeOriginal.value);
 
     const rows = [];
-    if (dateText) rows.push(`<div><strong>Fecha:</strong> ${escapeHTML(dateText.slice(0, 32))}</div>`);
-    if (licenseText) rows.push(`<div><strong>Licencia:</strong> ${escapeHTML(licenseText)}</div>`);
+    if (dateText) rows.push(`<tr><th scope="row">Fecha</th><td>${escapeHTML(dateText.slice(0, 32))}</td></tr>`);
+    if (licenseText) rows.push(`<tr><th scope="row">Licencia</th><td>${escapeHTML(licenseText)}</td></tr>`);
     if (descText) {
       const shortDesc = descText.length > 160 ? descText.slice(0, 157) + '...' : descText;
-      rows.push(`<div style="margin-top:4px; color:#cbd5e1; line-height:1.35;">${escapeHTML(shortDesc)}</div>`);
+      rows.push(`<tr><td colspan="2" class="cdx-infobox-desc">${escapeHTML(shortDesc)}</td></tr>`);
     }
 
     if (rows.length > 0) {
-      targetEl.innerHTML = rows.join('');
-      targetEl.style.display = 'block';
+      targetEl.insertAdjacentHTML('beforeend', rows.join(''));
     }
   } catch (_) {
     // Silencioso si falla la consulta externa a Commons
@@ -504,18 +503,16 @@ function createPopupContent(props) {
       </div>
       <div class="popup-body">
         <div class="popup-title">${safeTitle}</div>
-        <div class="popup-infobox" style="margin:8px 0; padding:8px 10px; background:rgba(15,23,42,0.75); border:1px solid rgba(148,163,184,0.22); border-left:3px solid #9e2a2b; border-radius:6px; font-size:11.5px; color:#e2e8f0; display:flex; flex-direction:column; gap:3px;">
-          <div style="font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:0.4px; color:#fca5a5; margin-bottom:2px;">
-            <i class="fa-solid fa-landmark"></i> Infobox del Monumento
-          </div>
-          <div><strong>País:</strong> ${safeCountry}</div>
-          <div><strong>Tipo:</strong> ${safeType}</div>
-          ${props.id_monumento ? `<div><strong>ID Monumento:</strong> ${escapeHTML(props.id_monumento)}</div>` : ''}
-          <div><strong>Coordenadas:</strong> ${coordsLabel}</div>
-          <div><strong>Edición:</strong> ${escapeHTML(String(props.edition || props.fecha || '2026'))}</div>
-          ${props.monument_photo_count > 1 ? `<div><strong>Fotos agrupadas:</strong> ${props.monument_photo_count}</div>` : ''}
-          <div id="${infoboxId}" style="display:none; margin-top:4px; padding-top:4px; border-top:1px solid rgba(148,163,184,0.18);"></div>
-        </div>
+        <table class="cdx-infobox">
+          <tbody id="${infoboxId}">
+            <tr><th scope="row">País</th><td>${safeCountry}</td></tr>
+            <tr><th scope="row">Tipo</th><td>${safeType}</td></tr>
+            ${props.id_monumento ? `<tr><th scope="row">ID Monumento</th><td>${escapeHTML(props.id_monumento)}</td></tr>` : ''}
+            <tr><th scope="row">Coordenadas</th><td>${coordsLabel}</td></tr>
+            <tr><th scope="row">Edición</th><td>${escapeHTML(String(props.edition || props.fecha || '2026'))}</td></tr>
+            ${props.monument_photo_count > 1 ? `<tr><th scope="row">Fotos</th><td>${props.monument_photo_count}</td></tr>` : ''}
+          </tbody>
+        </table>
         <div class="popup-meta">
           <div class="popup-meta-item">
             <i class="fa-solid fa-user"></i>
