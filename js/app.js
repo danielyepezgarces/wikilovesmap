@@ -25,7 +25,7 @@ const state = {
   activeDepartment: 'all',
   activeAuthor: 'all',
   searchQuery: '',
-  showRegionsLayer: true,
+  showRegionsLayer: false,
   showDepartmentsLayer: false,
   currentLightboxIndex: -1,
   stats: window.PHP_STATS || null,

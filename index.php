@@ -426,10 +426,10 @@ if (false) {
             <span>Capas Cartográficas</span>
           </div>
           <div class="layer-toggles">
-            <button id="toggle-regions-layer" class="layer-btn active" title="Activar polígonos de las 6 regiones naturales">
+            <button id="toggle-regions-layer" class="layer-btn hidden" title="Regiones">
               <i class="fa-solid fa-layer-group"></i> 6 Regiones
             </button>
-            <button id="toggle-depts-layer" class="layer-btn" title="Activar límites de los 33 departamentos">
+            <button id="toggle-depts-layer" class="layer-btn hidden" title="Departamentos">
               <i class="fa-solid fa-map-location-dot"></i> 33 Departamentos
             </button>
           </div>
