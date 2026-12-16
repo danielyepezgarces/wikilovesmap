@@ -173,8 +173,8 @@ $regiones = [
 ?>
 <?php
 // Metadatos SEO dinámicos según edición
-$hostUrl = 'https://wle-colombia.toolforge.org';
-if ($isWikidiaInitial) {
+$hostUrl = 'https://wikilovemoments.toolforge.org';
+if (false) {
     $pageTitle = 'WikiDía 2026 - Caminata Fotográfica Casa Museo Quinta de Bolívar | Wikimedia Colombia';
     $pageDesc = 'Explora el mapa interactivo y fotografías georreferenciadas de la caminata en la Casa Museo Quinta de Bolívar durante el WikiDía 2026.';
     $pageUrl = $hostUrl . '/wikidia/';
@@ -275,11 +275,11 @@ if ($isWikidiaInitial) {
       <header class="sidebar-header">
         <div class="brand-badge">
           <div class="brand-icon">
-            <img id="brand-logo" src="<?= $isWikidiaInitial ? 'logo_wikidia.png' : 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Biodiversidad_esfera.png' ?>" alt="<?= $isWikidiaInitial ? 'Logo WikiDía 2026' : 'Biodiversidad Esfera' ?>">
+            <img id="brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/L%27WLM_logo-notext.svg/120px-L%27WLM_logo-notext.svg.png" alt="Wiki Loves Monuments Logo">
           </div>
           <div class="brand-titles">
-            <h1 id="brand-title"><?= $isWikidiaInitial ? 'WikiDía <span class="year-tag" style="background:#4f46e5;">2026</span>' : 'Wiki Loves Monuments <span class="year-tag" id="brand-year-tag">2026</span>' ?></h1>
-            <p id="brand-subtitle"><?= $isWikidiaInitial ? 'Caminata Casa Museo Quinta de Bolívar' : 'Patrimonio Cultural Mundial · Mapa Interactivo' ?></p>
+            <h1 id="brand-title">Wiki Loves Monuments <span class="year-tag" id="brand-year-tag">2026</span></h1>
+            <p id="brand-subtitle">Global Cultural Heritage Explorer</p>
           </div>
         </div>
         <!-- Mobile Close Button (inside header, preventing any header overlap) -->
@@ -301,31 +301,6 @@ if ($isWikidiaInitial) {
           <option value="2023" <?= $selectedYear === '2023' ? 'selected' : '' ?>>2023</option>
           <option value="all" <?= $selectedYear === 'all' ? 'selected' : '' ?>>Todas las ediciones</option>
         </select>
-      </div>
-
-      <!-- Selector de Edición: WLE/WLM vs WikiDía 2026 -->
-      <div class="edition-tabs">
-        <button id="tab-wle" type="button" class="tab-btn <?= $isWikidiaInitial ? '' : 'active' ?>" style="<?= $isWikidiaInitial ? 'background:transparent; color:#94a3b8;' : '' ?>" onclick="switchEdition('wle')" title="Catálogo Nacional Wiki Loves Earth Colombia">
-          <i class="fa-solid fa-leaf"></i> <span>WLE Colombia</span>
-        </button>
-        <button id="tab-wikidia" type="button" class="tab-btn <?= $isWikidiaInitial ? 'active' : '' ?>" style="<?= $isWikidiaInitial ? 'background:#4f46e5; color:#ffffff;' : '' ?>" onclick="switchEdition('wikidia')" title="Edición Especial WikiDía 2026 - Caminata Quinta de Bolívar">
-          <i class="fa-solid fa-camera-retro"></i> <span>WikiDía 2026</span>
-        </button>
-      </div>
-
-      <!-- Banner Informativo WikiDía 2026 (Quinta de Bolívar) -->
-      <div id="wikidia-banner" class="wikidia-banner <?= $isWikidiaInitial ? '' : 'hidden' ?>" style="margin:12px 16px 0; background:linear-gradient(135deg, rgba(81,69,245,0.18), rgba(244,122,197,0.18)); border:1px solid #6366f1; border-radius:10px; padding:12px; font-size:12px; line-height:1.5;">
-        <div style="font-weight:700; color:#c7d2fe; margin-bottom:4px; display:flex; align-items:center; justify-content:space-between;">
-          <span><i class="fa-solid fa-landmark"></i> Caminata Quinta de Bolívar</span>
-          <button id="btn-sync-wikidia" style="background:#4f46e5; border:none; color:#fff; font-size:11px; padding:4px 9px; border-radius:5px; cursor:pointer; font-weight:600;" title="Sincronizar con Commons"><i class="fa-solid fa-rotate"></i> Sincronizar</button>
-        </div>
-        <p style="margin:0 0 8px 0; color:#e2e8f0; font-size:11.5px;" id="wikidia-banner-text">
-          Esperando que los participantes suban fotos a Wikimedia Commons. Al sincronizar, aparecerán geolocalizadas aquí en la Quinta de Bolívar.
-        </p>
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px;">
-          <a href="https://commons.wikimedia.org/wiki/Category:Caminata_fotogr%C3%A1fica_en_el_Museo_Quinta_de_Bol%C3%ADvar" target="_blank" rel="noopener" style="color:#38bdf8; text-decoration:none; font-weight:600;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Categoría</a>
-          <span id="wikidia-sync-status" style="color:#94a3b8; font-size:10.5px;">Actualizado</span>
-        </div>
       </div>
 
       <!-- Quick Stats (Pre-renderizados en PHP) -->
@@ -359,8 +334,8 @@ if ($isWikidiaInitial) {
           </div>
         </div>
 
-        <!-- Filter by Natural Region (Filtros Facetados Dinámicos) -->
-        <div class="form-group <?= $isWikidiaInitial ? 'hidden' : '' ?>" id="group-filter-region">
+        <!-- Filter by Natural Region (hidden in WLM) -->
+        <div class="form-group hidden" id="group-filter-region">
           <div class="section-label">
             <span>Filtrar por Región Natural</span>
             <button id="reset-filters-btn" style="background:none; border:none; color:var(--accent); font-size:0.75rem; cursor:pointer;">Limpiar</button>
@@ -406,8 +381,8 @@ if ($isWikidiaInitial) {
           </label>
         </div>
 
-        <!-- Filter by Department -->
-        <div class="form-group <?= $isWikidiaInitial ? 'hidden' : '' ?>" id="group-filter-department">
+        <!-- Filter by Department (hidden in WLM) -->
+        <div class="form-group hidden" id="group-filter-department">
           <label for="filter-department" class="section-label">
             <span>Departamento de Colombia</span>
           </label>
